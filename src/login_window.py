@@ -161,17 +161,13 @@ class LoginWindow(QDialog):
     def validate_user(self, username, password):
         """验证用户凭证"""
         try:
-            # 连接数据库
-            connection = psycopg2.connect(DatabaseConfig.get_connection_string())
+            # 使用新的连接方法
+            connection = psycopg2.connect(**DatabaseConfig.get_connection_params())
             cursor = connection.cursor()
             
-            # 临时使用明文比较（仅用于测试）
-            # 使用密码哈希（实际应用中应使用密码哈希）
-            # hashed_password = self.hash_password(password)
-            
-            # 查询用户
+            # 查询用户信息（包含profiles表）
             cursor.execute('''
-                SELECT u.id, u.username, u.role,
+                SELECT u.id, u.username, u.role, u.email,
                        p.student_id, p.full_name, p.department, p.major
                 FROM users u
                 LEFT JOIN profiles p ON u.id = p.user_id
@@ -182,13 +178,10 @@ class LoginWindow(QDialog):
             cursor.close()
             connection.close()
             
-            # 模拟网络延迟
-            time.sleep(0.5)
-            
             if user:
                 # 保存登录信息
                 if self.remember_me.isChecked():
-                    self.save_credentials(username)
+                    self.save_credentials(username, password)
                 
                 # 登录成功
                 self.user_data = {
@@ -196,21 +189,29 @@ class LoginWindow(QDialog):
                     'username': user[1],
                     'role': user[2],
                     'email': user[3],
-                    'student_id': user[4],
-                    'full_name': user[5],
-                    'department': user[6]
+                    'student_id': user[4] if user[4] else '',
+                    'full_name': user[5] if user[5] else username,
+                    'department': user[6] if user[6] else '',
+                    'major': user[7] if user[7] else ''
                 }
+                
+                # 保存到全局变量或配置文件
+                self.save_user_session(self.user_data)
                 self.accept()
+                return True
             else:
                 self.show_error_message("用户名或密码错误！")
                 self.shake_input(self.password_input)
+                return False
                 
-        except Exception as e:
+        except psycopg2.OperationalError as e:
             print(f"数据库连接错误: {e}")
+            self.show_error_message("无法连接到数据库服务器")
             return False
-        finally:
-            if 'connection' in locals() and connection:
-                connection.close()
+        except Exception as e:
+            print(f"登录验证错误: {e}")
+            self.show_error_message("登录过程中发生错误")
+            return False
     
     def __init__(self):
         super().__init__()
@@ -466,9 +467,15 @@ class LoginWindow(QDialog):
         """处理忘记密码"""
         QMessageBox.information(self, "重置密码", "密码重置功能即将推出！")
     
-    def save_credentials(self, username):
+    def save_credentials(self, username, password):
         """保存登录凭证"""
         # 这里可以添加保存到配置文件或数据库的逻辑
+        pass
+        
+    def save_user_session(self, user_data):
+        """保存用户会话信息"""
+        # 可以将用户信息保存到全局变量、配置文件或内存中
+        # 供后续页面使用
         pass
     
     def show_error_message(self, message):

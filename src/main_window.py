@@ -4,62 +4,113 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QColor, QAction
 
-# 检查页面模块是否存在，如果不存在则创建简单占位页面
+
+class PlaceholderPage(QWidget):
+    """通用占位页面，用于处理模块加载失败的情况"""
+    def __init__(self, page_name="未知页面"):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(50, 40, 50, 40)
+        
+        # 错误图标和标题
+        error_icon = QLabel("⚠️")
+        error_icon.setAlignment(Qt.AlignCenter)
+        error_icon.setStyleSheet("font-size: 48px;")
+        
+        title_label = QLabel(f"{page_name} 加载失败")
+        title_label.setAlignment(Qt.AlignCenter)
+        title_label.setStyleSheet("color: #DC2626; font-size: 20px; font-weight: bold;")
+        
+        # 提示信息
+        hint_label = QLabel("该功能模块暂时不可用\n请检查系统配置或联系管理员")
+        hint_label.setAlignment(Qt.AlignCenter)
+        hint_label.setStyleSheet("color: #64748B; font-size: 14px;")
+        
+        # 重试按钮
+        retry_btn = QPushButton("刷新页面")
+        retry_btn.setFixedWidth(120)
+        retry_btn.clicked.connect(lambda: QMessageBox.information(
+            self, "刷新提示", "由于模块加载失败，无法刷新此页面。\n请重启应用程序尝试恢复。"
+        ))
+        retry_btn.setStyleSheet("""
+            QPushButton {
+                background: #EEF2FF;
+                border: 1px solid #818CF8;
+                border-radius: 6px;
+                color: #4F46E5;
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+            QPushButton:hover {
+                background: #E0E7FF;
+            }
+        """)
+        
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+        btn_layout.addWidget(retry_btn)
+        btn_layout.addStretch()
+        
+        layout.addWidget(error_icon)
+        layout.addWidget(title_label)
+        layout.addSpacing(16)
+        layout.addWidget(hint_label)
+        layout.addSpacing(20)
+        layout.addLayout(btn_layout)
+        
+        self.setLayout(layout)
+
+
+# === 安全导入逻辑：确保程序在模块缺失时仍能稳定运行 ===
 try:
-    from pages.dashboard import DashboardPage
-    HAS_DASHBOARD = True
+    from src.pages.dashboard import DashboardPage
 except ImportError as e:
-    HAS_DASHBOARD = False
-    print(f"警告: DashboardPage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 DashboardPage: {e}")
+    DashboardPage = lambda: PlaceholderPage("仪表盘")
 
 try:
-    from pages.courses import CoursesPage
-    HAS_COURSES = True
+    from src.pages.courses import CoursesPage
 except ImportError as e:
-    HAS_COURSES = False
-    print(f"警告: CoursesPage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 CoursesPage: {e}")
+    CoursesPage = lambda: PlaceholderPage("课程选择")
 
 try:
-    from pages.timetable import TimetablePage
-    HAS_TIMETABLE = True
+    from src.pages.timetable import TimetablePage
 except ImportError as e:
-    HAS_TIMETABLE = False
-    print(f"警告: TimetablePage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 TimetablePage: {e}")
+    TimetablePage = lambda: PlaceholderPage("我的课表")
 
 try:
-    from pages.grades import GradesPage
-    HAS_GRADES = True
+    from src.pages.grades import GradesPage
 except ImportError as e:
-    HAS_GRADES = False
-    print(f"警告: GradesPage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 GradesPage: {e}")
+    GradesPage = lambda: PlaceholderPage("我的成绩")
 
 try:
-    from pages.classmates import ClassmatesPage
-    HAS_CLASSMATES = True
+    from src.pages.classmates import ClassmatesPage
 except ImportError as e:
-    HAS_CLASSMATES = False
-    print(f"警告: ClassmatesPage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 ClassmatesPage: {e}")
+    ClassmatesPage = lambda: PlaceholderPage("同学列表")
 
 try:
-    from pages.settings import SettingsPage
-    HAS_SETTINGS = True
+    from src.pages.settings import SettingsPage
 except ImportError as e:
-    HAS_SETTINGS = False
-    print(f"警告: SettingsPage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 SettingsPage: {e}")
+    SettingsPage = lambda: PlaceholderPage("系统设置")
 
 try:
-    from pages.help import HelpPage
-    HAS_HELP = True
+    from src.pages.help import HelpPage
 except ImportError as e:
-    HAS_HELP = False
-    print(f"警告: HelpPage 模块未找到 {e}，将使用占位页面")
+    print(f"[ERROR] 无法导入 HelpPage: {e}")
+    HelpPage = lambda: PlaceholderPage("帮助中心")
 
 
 class HeaderWidget(QWidget):
     """顶部标题栏"""
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, user_data=None):
         super().__init__(parent)
         self.parent = parent
+        self.user_data = user_data or {}
         self.setup_ui()
         
     def setup_ui(self):
@@ -93,7 +144,9 @@ class HeaderWidget(QWidget):
         user_icon = QLabel("👤")
         user_icon.setFont(QFont("Segoe UI", 14))
         
-        user_info = QLabel("张三")
+        # 使用登录的用户信息
+        user_name = self.user_data.get('full_name', self.user_data.get('username', '用户'))
+        user_info = QLabel(user_name)
         user_info.setFont(QFont("Segoe UI", 12))
         user_info.setStyleSheet("color: #475569;")
         

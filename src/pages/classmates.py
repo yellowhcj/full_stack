@@ -14,7 +14,7 @@ class ClassmatesPage(QWidget):
     def setup_ui(self):
         self.layout = QVBoxLayout()
         self.setLayout(self.layout)
-        self.layout.setContentsMargins(24, 24, 24, 24)
+        self.layout.setContentsMargins(0, 0, 0, 0)
         self.layout.setSpacing(20)
         
         # 标题
