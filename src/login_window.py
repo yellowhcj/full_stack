@@ -407,10 +407,10 @@ class LoginWindow(QDialog):
         footer_layout.setAlignment(Qt.AlignCenter)
         footer_layout.setSpacing(8)
         
-        version_label = QLabel("智慧课程管理系统 v2.0")
+        version_label = QLabel("智慧课程管理系统 v1.0")
         version_label.setStyleSheet("color: #94A3B8; font-size: 12px;")
         
-        copyright_label = QLabel("© 2024 智慧教育科技 版权所有")
+        copyright_label = QLabel("© 2026 广告位招组 版权所有")
         copyright_label.setStyleSheet("color: #CBD5E1; font-size: 11px;")
         
         footer_layout.addWidget(version_label)
